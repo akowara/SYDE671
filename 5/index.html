@@ -39,13 +39,24 @@ font-size: 0.9em;
 color: #555;
 margin-top: 4px;
 }
+table { border-collapse: collapse; margin: 12px 0; font-size: 0.95em; }
+th, td { border: 1px solid #ccc; padding: 4px 10px; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+th { background: #f3f3f3; }
+.print-only { display: none; }
+@media print {
+  .screen-only { display: none; }
+  .print-only { display: block; }
+}
 </style>
 </head>
 <body>
 
-<p><a href="../index.html">&larr; Back to portfolio</a></p>
+<p class="screen-only"><a href="../index.html">&larr; Back to portfolio</a></p>
 <h1>SYDE671 - Assignment 5</h1>
 <p class="subtitle">Arthur Kowara</p>
+<p class="print-only">Website: <a href="https://akowara.github.io/SYDE671/5/index.html">https://akowara.github.io/SYDE671/5/index.html</a><br>
+Code: <a href="https://github.com/akowara/SYDE671/tree/main">https://github.com/akowara/SYDE671/tree/main</a></p>
 
 <h2 class="part">Part 1: Lucas Kanade</h2>
 
@@ -79,6 +90,24 @@ the ball is rotating, it is assumed the background is moving too.</p>
 <figure><a href="quiver_plots/sphere_15x15.png"><img src="quiver_plots/sphere_15x15.png" alt="Lucas Kanade quiver plot of the sphere scene, 15x15 window"></a><figcaption>Sphere, window 15x15</figcaption></figure>
 <figure><a href="quiver_plots/sphere_21x21.png"><img src="quiver_plots/sphere_21x21.png" alt="Lucas Kanade quiver plot of the sphere scene, 21x21 window"></a><figcaption>Sphere, window 21x21</figcaption></figure>
 </div>
+<p>The ground truth flow for the sphere (provided in sphere.1.pcm) is shown below for comparison.</p>
+<div class="row">
+<figure class="medium"><a href="quiver_plots/sphere_ground_truth.png"><img src="quiver_plots/sphere_ground_truth.png" alt="Ground truth flow of the sphere scene"></a><figcaption>Sphere, ground truth flow</figcaption></figure>
+</div>
+<p>To make the comparison quantitative, the LK flow was compared against the ground truth using the average endpoint
+error (EPE, the distance in pixels between the estimated and true flow vectors) and the average angular error (AE).
+Errors on the sphere are measured only at the pixels where LK computed a flow, and density is the percentage of sphere
+pixels where it did. The background EPE measures how much flow spills onto the static background.</p>
+<table>
+<tr><th>Window</th><th>Sphere EPE (px)</th><th>Sphere AE (&deg;)</th><th>Sphere density</th><th>Background EPE (px)</th></tr>
+<tr><td>9x9</td><td>0.65</td><td>20.8</td><td>25%</td><td>0.12</td></tr>
+<tr><td>15x15</td><td>0.46</td><td>13.0</td><td>78%</td><td>0.16</td></tr>
+<tr><td>21x21</td><td>0.47</td><td>12.9</td><td>100%</td><td>0.19</td></tr>
+<tr><td>25x25</td><td>0.52</td><td>14.4</td><td>100%</td><td>0.20</td></tr>
+</table>
+<p>The 15x15 and 21x21 windows have the lowest error on the sphere, and the 21x21 window computes flow at every sphere
+pixel while the 15x15 window only covers 78%. The background EPE grows with window size (0.16 px to 0.19 px), which
+confirms that the larger window spills more flow past the outline of the sphere.</p>
 
 <h3>Part 1.D: Corridor</h3>
 <p>The algorithm does not work too well. The camera is moving through the corridor, so the flow should expand outward, but
@@ -89,14 +118,18 @@ previously discussed. Also, there are depth discontinuities in certain areas whi
 leading to incorrect flows. All these issues show in the quiver plot in their own ways, causing the Lucas Kanade
 algorithm to struggle with calculating the flow. Comparing the window size, it seems that the smaller window struggles
 more in the top right of the image while the other struggles more in the bottom left. This is due to the objects in
-those areas of the image and the assumption of constant flow.</p>
+those areas of the image, such as the ceiling pipes in the top right and the door edges and floor mat in the bottom
+left, and the assumption of constant flow.</p>
 <div class="row">
 <figure><a href="quiver_plots/corridor_15x15.png"><img src="quiver_plots/corridor_15x15.png" alt="Lucas Kanade quiver plot of the corridor scene, 15x15 window"></a><figcaption>Corridor, window 15x15</figcaption></figure>
 <figure><a href="quiver_plots/corridor_21x21.png"><img src="quiver_plots/corridor_21x21.png" alt="Lucas Kanade quiver plot of the corridor scene, 21x21 window"></a><figcaption>Corridor, window 21x21</figcaption></figure>
 </div>
 
 <h3>Part 1.E</h3>
-<p>Threshold used: 0.01 and no modifications.</p>
+<p>Threshold used: 0.01 on the smallest eigenvalue of A<sup>T</sup>A, with image intensities scaled to [0, 1]. The
+threshold is not scaled with window size, and since A<sup>T</sup>A is a sum over the window, larger windows pass the
+threshold more easily. No other modifications were made, apart from setting the flow to zero at the image border where
+the window does not fit.</p>
 
 <h3>Part 1.F</h3>
 <p>The window size is a tradeoff between having enough equations and keeping the constant flow assumption true. Each pixel
@@ -137,7 +170,8 @@ significant change from 100 to 200. This is expected, as an increase in lambda i
 leading to a smoother flow field in this image. This image has smoothly varying flow throughout, which is why the increase in
 lambda helps so much up to 100. Compared to the LK algorithm, they both are able to capture the flow of the synthetic
 image quite well overall, but the Horn Schunck method does not have a border of no flow surrounding the image like the
-LK algorithm.</p>
+LK algorithm. Note that all runs used 200 iterations; at larger lambda values the method fills in flat regions more
+slowly, so the flow may not be fully converged, which may explain the small arrows remaining in the top left.</p>
 <div class="row">
 <figure><a href="quiver_plots/hs_synth_lam1.png"><img src="quiver_plots/hs_synth_lam1.png" alt="Horn Schunck quiver plot of the synth scene, lambda 1"></a><figcaption>Synth, &lambda; = 1, 200 iterations</figcaption></figure>
 <figure><a href="quiver_plots/hs_synth_lam10.png"><img src="quiver_plots/hs_synth_lam10.png" alt="Horn Schunck quiver plot of the synth scene, lambda 10"></a><figcaption>Synth, &lambda; = 10, 200 iterations</figcaption></figure>
@@ -157,6 +191,25 @@ some flow spilling out of the edge of the sphere, as the motion&rsquo;s boundary
 causing a flow field to be calculated past the edge of the sphere. Overall, the Horn Schunck algorithm does a better job
 on this image as there is less spill past the boundaries of the sphere and it also captures more detailed information
 about the sphere&rsquo;s flow field.</p>
+<p>The same ground truth comparison as in Part 1.C was done for the HS method (HS computes flow at every pixel, so the
+density is always 100%):</p>
+<table>
+<tr><th>Lambda</th><th>Iterations</th><th>Sphere EPE (px)</th><th>Sphere AE (&deg;)</th><th>Background EPE (px)</th></tr>
+<tr><td>1</td><td>200</td><td>0.49</td><td>11.5</td><td>0.02</td></tr>
+<tr><td>10</td><td>200</td><td>0.39</td><td>9.2</td><td>0.02</td></tr>
+<tr><td>100</td><td>200</td><td>0.53</td><td>11.4</td><td>0.02</td></tr>
+<tr><td>150</td><td>200</td><td>0.61</td><td>13.2</td><td>0.02</td></tr>
+<tr><td>200</td><td>200</td><td>0.68</td><td>14.8</td><td>0.02</td></tr>
+<tr><td>10</td><td>2000</td><td>0.36</td><td>8.5</td><td>0.08</td></tr>
+<tr><td>150</td><td>2000</td><td>0.32</td><td>7.4</td><td>0.09</td></tr>
+</table>
+<p>With 200 iterations, the error is lowest at lambda = 10 and increases for larger lambda values, even though the
+fields look smoother. This is because a larger lambda needs more iterations to spread the flow, so at 200 iterations the
+flow on the sphere is underestimated (about 67% of the true magnitude at lambda = 150). With 2000 iterations, lambda =
+150 gives the lowest error of all the runs (0.32 px), at the cost of slightly more spill onto the background (0.09 px).
+Compared to the best LK result (0.46 px on 78% of the sphere), HS is both more accurate and dense, and with 200
+iterations its background error (0.02 px) is far lower than LK&rsquo;s, supporting the observation that HS spills less
+past the sphere&rsquo;s boundary.</p>
 <div class="row">
 <figure><a href="quiver_plots/hs_sphere_lam1.png"><img src="quiver_plots/hs_sphere_lam1.png" alt="Horn Schunck quiver plot of the sphere scene, lambda 1"></a><figcaption>Sphere, &lambda; = 1, 200 iterations</figcaption></figure>
 <figure><a href="quiver_plots/hs_sphere_lam10.png"><img src="quiver_plots/hs_sphere_lam10.png" alt="Horn Schunck quiver plot of the sphere scene, lambda 10"></a><figcaption>Sphere, &lambda; = 10, 200 iterations</figcaption></figure>
@@ -176,7 +229,8 @@ with a lambda between 100 and 200. The Horn Schunck method fills in these flat r
 smoothness factor, so an increase in lambda to a large number could incorrectly fill in these flat areas. The
 limitations are still seen around large motion and its depth discontinuities. The area near the image edge is where
 motion is the largest, breaking the small motion assumption of the Horn Schunck algorithm. Depth discontinuities break
-the flow as the smoothness term pushes the hidden depths to have the same flow as the previously observed depths.
+the flow as the smoothness term spreads flow across motion boundaries and occluded regions, blurring the flow where it
+should change sharply.
 Overall, the HS method improves on the LK method on the corridor scene, in terms of capturing the global expansion
 pattern and the flow of flat regions, but faces its own limitations.</p>
 <div class="row">
@@ -193,7 +247,11 @@ pattern and the flow of flat regions, but faces its own limitations.</p>
 
 <h3>Part 2.D</h3>
 <p>There were no window sizes for the HS method, but I experimented with different lambda values and touched on them
-through Part 2 A&ndash;C. The values tested were 1, 10, 100, 150, and 200.</p>
+through Part 2 A&ndash;C. The values tested were 1, 10, 100, 150, and 200. A small lambda trusts the data term, giving
+a noisy flow field, while a large lambda enforces smoothness, which fills in flat regions but blurs motion boundaries.</p>
+<p>Modifications: for the HS method, image intensities were kept in the range [0, 255] instead of [0, 1], so that the
+suggested lambda of 150 gives a meaningful balance between the data and smoothness terms (with [0, 1] intensities,
+lambda = 150 would smooth the flow to nearly zero). All runs used 200 iterations with the flow initialized to zero.</p>
 
 </body>
 </html>
