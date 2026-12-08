@@ -55,11 +55,11 @@ def normalized_eight_point_alg(points1, points2):
     F = T2.T @ F @ T1
     return F/F[2,2]
 
-    # raise Exception('Not Implemented Error')
+
 
 def normalize_points(points):
     if points.shape[1] == 3:
-        points = points[:, :2] / points[:, 2:3]   # back to (N, 2); handles w != 1
+        points = points[:, :2] / points[:, 2:3]  
     centroid = np.mean(points, axis=0)
     centered = points - centroid
     mean_dist = (np.linalg.norm(centered, axis=1)).mean()
