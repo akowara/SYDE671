@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assignment 5</title>
+<style>
+body {
+font-family: Arial, sans-serif;
+margin: 20px auto;
+max-width: 960px;
+padding: 0 16px;
+line-height: 1.5;
+color: #222;
+}
+h1 { margin-bottom: 0; }
+.subtitle { color: #666; margin-top: 4px; }
+h2 { border-bottom: 1px solid #ddd; padding-bottom: 4px; margin-top: 40px; }
+h3 { margin-top: 28px; }
+h2.part { font-size: 1.8em; border-bottom: 3px solid #222; margin-top: 56px; }
+.row {
+display: flex;
+flex-wrap: wrap;
+gap: 16px;
+margin: 16px 0;
+}
+figure {
+flex: 1 1 280px;
+margin: 0;
+}
+figure.wide { flex-basis: 100%; }
+figure.medium { flex: 0 1 640px; margin: 0 auto; }
+figure img {
+width: 100%;
+display: block;
+}
+figcaption {
+font-size: 0.9em;
+color: #555;
+margin-top: 4px;
+}
+</style>
+</head>
+<body>
+
+<p><a href="../index.html">&larr; Back to portfolio</a></p>
+<h1>SYDE671 - Assignment 5</h1>
+<p class="subtitle">Arthur Kowara</p>
+
+<h2 class="part">Part 1: Lucas Kanade</h2>
+
+<h3>Part 1.A</h3>
+<p>When solving for optical flow, there are two unknowns being solved, u and v, which are the motion in the horizontal and
+vertical axes. To get a unique u and v, the formula inverts A<sup>T</sup>A, which is a 2x2 matrix and is only
+invertible when it has rank 2. Areas which contain a flat region have rank 0 as they are unable to measure the motion
+due to having no gradient in either direction. A straight edge is rank 1 due to having a gradient only in one direction
+and faces the aperture problem. The problem is that only the motion component perpendicular to the edge is directly
+observable. Corners and textures are rank 2 due to having gradients in two different directions in the 2D
+representation.</p>
+
+<h3>Part 1.B: Synth</h3>
+<p>Overall, this algorithm works well on the synthetic image. The neighbours seem to agree with each other, and start small
+near the top left, growing towards the bottom right and rotating together as they go along. The random texture
+everywhere provides gradients in almost every window, which is why the algorithm is able to pick up the optical flow
+quite well. Comparing the 9x9 and 15x15 windows, the 9x9 window is slightly noisier but has a smaller border band around
+the image.</p>
+<div class="row">
+<figure><a href="quiver_plots/synth_9x9.png"><img src="quiver_plots/synth_9x9.png" alt="Lucas Kanade quiver plot of the synth scene, 9x9 window"></a><figcaption>Synth, window 9x9</figcaption></figure>
+<figure><a href="quiver_plots/synth_15x15.png"><img src="quiver_plots/synth_15x15.png" alt="Lucas Kanade quiver plot of the synth scene, 15x15 window"></a><figcaption>Synth, window 15x15</figcaption></figure>
+</div>
+
+<h3>Part 1.C: Sphere</h3>
+<p>The algorithm works decently well, but fails at specific places. The sphere&rsquo;s rotation is captured well, and the
+background is shown to be static, which is correct. However, some arrows spill past the outline of the ball onto the
+background; this is due to the constant flow in a window assumption. The image with the bigger window spills more due to
+the larger window assuming constant flow throughout the window. The window contains the sphere and the background; since
+the ball is rotating, it is assumed the background is moving too.</p>
+<div class="row">
+<figure><a href="quiver_plots/sphere_15x15.png"><img src="quiver_plots/sphere_15x15.png" alt="Lucas Kanade quiver plot of the sphere scene, 15x15 window"></a><figcaption>Sphere, window 15x15</figcaption></figure>
+<figure><a href="quiver_plots/sphere_21x21.png"><img src="quiver_plots/sphere_21x21.png" alt="Lucas Kanade quiver plot of the sphere scene, 21x21 window"></a><figcaption>Sphere, window 21x21</figcaption></figure>
+</div>
+
+<h3>Part 1.D: Corridor</h3>
+<p>The algorithm does not work too well. The camera is moving through the corridor, so the flow should expand outward, but
+quite a few of the points do not. Also, a lot do not follow the same direction as their neighbours, which is a sign the
+flow is not being picked up properly. This is due to the scene having large textureless areas, which leads to small
+gradients which are not trustworthy. Some objects in the scene, such as doors, face the aperture problem which was
+previously discussed. Also, there are depth discontinuities in certain areas which break the constant flow assumption,
+leading to incorrect flows. All these issues show in the quiver plot in their own ways, causing the Lucas Kanade
+algorithm to struggle with calculating the flow. Comparing the window size, it seems that the smaller window struggles
+more in the top right of the image while the other struggles more in the bottom left. This is due to the objects in
+those areas of the image and the assumption of constant flow.</p>
+<div class="row">
+<figure><a href="quiver_plots/corridor_15x15.png"><img src="quiver_plots/corridor_15x15.png" alt="Lucas Kanade quiver plot of the corridor scene, 15x15 window"></a><figcaption>Corridor, window 15x15</figcaption></figure>
+<figure><a href="quiver_plots/corridor_21x21.png"><img src="quiver_plots/corridor_21x21.png" alt="Lucas Kanade quiver plot of the corridor scene, 21x21 window"></a><figcaption>Corridor, window 21x21</figcaption></figure>
+</div>
+
+<h3>Part 1.E</h3>
+<p>Threshold used: 0.01 and no modifications.</p>
+
+<h3>Part 1.F</h3>
+<p>The window size is a tradeoff between having enough equations and keeping the constant flow assumption true. Each pixel
+adds one equation to the system solving for the two unknowns. A bigger window leads to more equations, which means the
+random noise from a few pixels affects the calculation less than it would with a smaller window. However, a bigger
+window means that the constant flow assumption is more likely to break. As part of the calculation there is the
+assumption that the flow is constant throughout a window, and as the window grows in size there is a greater likelihood
+that pixels within the window do not have a constant flow, leading to irregular calculated flow fields. Looking at the
+extra experiments, it seems that there are scenes which benefit from a larger window size while others benefit from a
+smaller window size.</p>
+<p>Synthetic seems to benefit from a larger window size, as the flow is more constant throughout, so it would allow larger
+windows to not break the constant flow assumption as compared to scenes with more objects. However, the increase in
+window size leads to a larger border of no flow surrounding the image.</p>
+<p>Comparing the 9x9 sphere to the 25x25, it is significantly better with the larger window, leading me to believe that the
+9x9 window does not contain enough gradient on the smooth surface of the sphere, as the 9x9 flow field looks very
+poor.</p>
+<p>The corridor scene does not have a significant change between window sizes. This is due to the Lucas Kanade algorithm
+struggling to capture the flow in the scene as previously discussed, and the window size does not address those
+problems. As expected, the larger window size does decrease the noise of the flow in the image at certain areas.</p>
+<div class="row">
+<figure><a href="quiver_plots/synth_5x5.png"><img src="quiver_plots/synth_5x5.png" alt="Lucas Kanade quiver plot of the synth scene, 5x5 window"></a><figcaption>Synth, window 5x5</figcaption></figure>
+<figure><a href="quiver_plots/synth_21x21.png"><img src="quiver_plots/synth_21x21.png" alt="Lucas Kanade quiver plot of the synth scene, 21x21 window"></a><figcaption>Synth, window 21x21</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="quiver_plots/sphere_9x9.png"><img src="quiver_plots/sphere_9x9.png" alt="Lucas Kanade quiver plot of the sphere scene, 9x9 window"></a><figcaption>Sphere, window 9x9</figcaption></figure>
+<figure><a href="quiver_plots/sphere_25x25.png"><img src="quiver_plots/sphere_25x25.png" alt="Lucas Kanade quiver plot of the sphere scene, 25x25 window"></a><figcaption>Sphere, window 25x25</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="quiver_plots/corridor_9x9.png"><img src="quiver_plots/corridor_9x9.png" alt="Lucas Kanade quiver plot of the corridor scene, 9x9 window"></a><figcaption>Corridor, window 9x9</figcaption></figure>
+<figure><a href="quiver_plots/corridor_25x25.png"><img src="quiver_plots/corridor_25x25.png" alt="Lucas Kanade quiver plot of the corridor scene, 25x25 window"></a><figcaption>Corridor, window 25x25</figcaption></figure>
+</div>
+
+<h2 class="part">Part 2: Horn Schunck</h2>
+
+<h3>Part 2.A: Synth</h3>
+<p>Looking at the quiver plots for the synthetic images, the flow field improves as the lambda increases to 100, with no
+significant change from 100 to 200. This is expected, as an increase in lambda is an increase in the smoothness factor,
+leading to a smoother flow field in this image. This image has smoothly varying flow throughout, which is why the increase in
+lambda helps so much up to 100. Compared to the LK algorithm, they both are able to capture the flow of the synthetic
+image quite well overall, but the Horn Schunck method does not have a border of no flow surrounding the image like the
+LK algorithm.</p>
+<div class="row">
+<figure><a href="quiver_plots/hs_synth_lam1.png"><img src="quiver_plots/hs_synth_lam1.png" alt="Horn Schunck quiver plot of the synth scene, lambda 1"></a><figcaption>Synth, &lambda; = 1, 200 iterations</figcaption></figure>
+<figure><a href="quiver_plots/hs_synth_lam10.png"><img src="quiver_plots/hs_synth_lam10.png" alt="Horn Schunck quiver plot of the synth scene, lambda 10"></a><figcaption>Synth, &lambda; = 10, 200 iterations</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="quiver_plots/hs_synth_lam100.png"><img src="quiver_plots/hs_synth_lam100.png" alt="Horn Schunck quiver plot of the synth scene, lambda 100"></a><figcaption>Synth, &lambda; = 100, 200 iterations</figcaption></figure>
+<figure><a href="quiver_plots/hs_synth_lam150.png"><img src="quiver_plots/hs_synth_lam150.png" alt="Horn Schunck quiver plot of the synth scene, lambda 150"></a><figcaption>Synth, &lambda; = 150, 200 iterations</figcaption></figure>
+</div>
+<div class="row">
+<figure class="medium"><a href="quiver_plots/hs_synth_lam200.png"><img src="quiver_plots/hs_synth_lam200.png" alt="Horn Schunck quiver plot of the synth scene, lambda 200"></a><figcaption>Synth, &lambda; = 200, 200 iterations</figcaption></figure>
+</div>
+
+<h3>Part 2.B: Sphere</h3>
+<p>The Horn Schunck method captures the flow field of the sphere quite well, especially as the lambda increases. Each
+increase in lambda up to 150 led to a smoother field capturing the flow properly. Similar to the LK algorithm, there is
+some flow spilling out of the edge of the sphere, as the motion&rsquo;s boundary gets blurred with its neighbour,
+causing a flow field to be calculated past the edge of the sphere. Overall, the Horn Schunck algorithm does a better job
+on this image as there is less spill past the boundaries of the sphere and it also captures more detailed information
+about the sphere&rsquo;s flow field.</p>
+<div class="row">
+<figure><a href="quiver_plots/hs_sphere_lam1.png"><img src="quiver_plots/hs_sphere_lam1.png" alt="Horn Schunck quiver plot of the sphere scene, lambda 1"></a><figcaption>Sphere, &lambda; = 1, 200 iterations</figcaption></figure>
+<figure><a href="quiver_plots/hs_sphere_lam10.png"><img src="quiver_plots/hs_sphere_lam10.png" alt="Horn Schunck quiver plot of the sphere scene, lambda 10"></a><figcaption>Sphere, &lambda; = 10, 200 iterations</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="quiver_plots/hs_sphere_lam100.png"><img src="quiver_plots/hs_sphere_lam100.png" alt="Horn Schunck quiver plot of the sphere scene, lambda 100"></a><figcaption>Sphere, &lambda; = 100, 200 iterations</figcaption></figure>
+<figure><a href="quiver_plots/hs_sphere_lam150.png"><img src="quiver_plots/hs_sphere_lam150.png" alt="Horn Schunck quiver plot of the sphere scene, lambda 150"></a><figcaption>Sphere, &lambda; = 150, 200 iterations</figcaption></figure>
+</div>
+<div class="row">
+<figure class="medium"><a href="quiver_plots/hs_sphere_lam200.png"><img src="quiver_plots/hs_sphere_lam200.png" alt="Horn Schunck quiver plot of the sphere scene, lambda 200"></a><figcaption>Sphere, &lambda; = 200, 200 iterations</figcaption></figure>
+</div>
+
+<h3>Part 2.C: Corridor</h3>
+<p>Focusing on the corridor scene, the Horn Schunck method is able to capture the flow field decently well, especially as
+the lambda increases to 200. The outward expansion flow is captured properly and spread to the flat regions in the plots
+with a lambda between 100 and 200. The Horn Schunck method fills in these flat regions inferred from its surrounding
+smoothness factor, so an increase in lambda to a large number could incorrectly fill in these flat areas. The
+limitations are still seen around large motion and its depth discontinuities. The area near the image edge is where
+motion is the largest, breaking the small motion assumption of the Horn Schunck algorithm. Depth discontinuities break
+the flow as the smoothness term pushes the hidden depths to have the same flow as the previously observed depths.
+Overall, the HS method improves on the LK method on the corridor scene, in terms of capturing the global expansion
+pattern and the flow of flat regions, but faces its own limitations.</p>
+<div class="row">
+<figure><a href="quiver_plots/hs_corridor_lam1.png"><img src="quiver_plots/hs_corridor_lam1.png" alt="Horn Schunck quiver plot of the corridor scene, lambda 1"></a><figcaption>Corridor, &lambda; = 1, 200 iterations</figcaption></figure>
+<figure><a href="quiver_plots/hs_corridor_lam10.png"><img src="quiver_plots/hs_corridor_lam10.png" alt="Horn Schunck quiver plot of the corridor scene, lambda 10"></a><figcaption>Corridor, &lambda; = 10, 200 iterations</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="quiver_plots/hs_corridor_lam100.png"><img src="quiver_plots/hs_corridor_lam100.png" alt="Horn Schunck quiver plot of the corridor scene, lambda 100"></a><figcaption>Corridor, &lambda; = 100, 200 iterations</figcaption></figure>
+<figure><a href="quiver_plots/hs_corridor_lam150.png"><img src="quiver_plots/hs_corridor_lam150.png" alt="Horn Schunck quiver plot of the corridor scene, lambda 150"></a><figcaption>Corridor, &lambda; = 150, 200 iterations</figcaption></figure>
+</div>
+<div class="row">
+<figure class="medium"><a href="quiver_plots/hs_corridor_lam200.png"><img src="quiver_plots/hs_corridor_lam200.png" alt="Horn Schunck quiver plot of the corridor scene, lambda 200"></a><figcaption>Corridor, &lambda; = 200, 200 iterations</figcaption></figure>
+</div>
+
+<h3>Part 2.D</h3>
+<p>There were no window sizes for the HS method, but I experimented with different lambda values and touched on them
+through Part 2 A&ndash;C. The values tested were 1, 10, 100, 150, and 200.</p>
+
+</body>
+</html>
